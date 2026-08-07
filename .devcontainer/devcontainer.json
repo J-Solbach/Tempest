@@ -1,0 +1,23 @@
+{
+  "name": "DDS",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "..",
+    "options": [
+    ]
+  },
+  "runArgs": [
+  ],
+  "remoteEnv": {
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cmake-tools",
+        "ms-vscode.cpptools",
+        "twxs.cmake"
+      ]
+    }
+  },
+  "postCreateCommand": "conan profile detect --force || true"
+}

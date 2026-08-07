@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build development container
+        run: docker build --file .devcontainer/Dockerfile --tag tempest-devcontainer .
+
+      - name: Build and test
+        run: |
+          docker run --rm \
+            --volume "${GITHUB_WORKSPACE}:/workspaces/dds" \
+            --workdir /workspaces/dds \
+            tempest-devcontainer \
+            sh -lc '
+              cmake -S . -B build -G Ninja \
+                -DCMAKE_BUILD_TYPE=Debug \
+                -DTempest_BUILD_EXAMPLES=ON &&
+              cmake --build build --parallel 2 &&
+              ctest --test-dir build --output-on-failure
+            '

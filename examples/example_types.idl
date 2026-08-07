@@ -1,0 +1,28 @@
+module dds_examples {
+    @final
+    struct Telemetry {
+        unsigned long sample_index;
+        double temperature_celsius;
+    };
+
+    @final
+    struct AddRequest {
+        @key octet client_id[16];
+        unsigned long long request_id;
+        long lhs;
+        long rhs;
+    };
+
+    @final
+    struct AddResponse {
+        @key octet client_id[16];
+        unsigned long long request_id;
+        long sum;
+    };
+
+    @final
+    struct AddService {
+        AddRequest request;
+        AddResponse response;
+    };
+};

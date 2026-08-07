@@ -187,6 +187,7 @@ core::network::dds::Result<core::network::dds::CorrelationId> get_correlation_id
 
 static_assert(core::network::dds::DdsWritable<test_app::Message>);
 static_assert(core::network::dds::DdsReadable<test_app::Message>);
+static_assert(core::network::dds::RealtimeReadable<test_app::Message>);
 static_assert(core::network::dds::DdsWritable<test_app::DynamicMessage>);
 static_assert(core::network::dds::DdsService<test_app::Service>);
 static_assert(std::same_as<core::network::dds::service_request_t<test_app::Service>, test_app::Request>);
@@ -295,6 +296,108 @@ void test_dynamic_and_realtime(const dds::Domain& domain)
     assert(automatic_publisher);
     auto automatic_tick = automatic_publisher->tick(test_app::Message{9});
     assert(automatic_tick && *automatic_tick == dds::TickOutcome::published);
+
+    auto provided_subscriber = domain.make_subscriber<test_app::Message>("wrapper/rt-provided");
+    test_app::Message provided_value{10};
+    int provider_calls = 0;
+    auto provider = [&]() noexcept -> const test_app::Message& {
+        ++provider_calls;
+        return provided_value;
+    };
+    auto provided_publisher =
+        domain.make_realtime_publisher<test_app::Message>("wrapper/rt-provided", {.period = 10ms}, provider);
+    assert(provided_subscriber);
+    assert(provided_publisher);
+
+    const auto provided_start = dds::RealtimePublisher<test_app::Message>::clock::now();
+    auto provided_first = provided_publisher->tick_at(provided_start);
+    assert(provided_first && *provided_first == dds::TickOutcome::published);
+    assert(provider_calls == 1);
+
+    provided_value.value = 11;
+    auto provided_early = provided_publisher->tick_at(provided_start + 5ms);
+    assert(provided_early && *provided_early == dds::TickOutcome::not_due);
+    assert(provider_calls == 1);
+
+    allocation_count.store(0, std::memory_order_relaxed);
+    count_allocations.store(true, std::memory_order_relaxed);
+    auto provided_due = provided_publisher->tick_at(provided_start + 10ms);
+    count_allocations.store(false, std::memory_order_relaxed);
+    assert(provided_due && *provided_due == dds::TickOutcome::published);
+    assert(provider_calls == 2);
+    assert(allocation_count.load(std::memory_order_relaxed) == 0);
+}
+
+void test_realtime_subscriber(const dds::Domain& domain)
+{
+    auto dynamic = domain.make_realtime_subscriber<test_app::DynamicMessage>("wrapper/dynamic-rt-reader");
+    assert(!dynamic);
+    assert(dynamic.error().code == dds::ErrorCode::unsupported_wire_type);
+
+    auto publisher = domain.make_publisher<test_app::Message>("wrapper/rt-reader");
+    auto subscriber = domain.make_realtime_subscriber<test_app::Message>("wrapper/rt-reader");
+    assert(publisher);
+    assert(subscriber);
+    std::this_thread::sleep_for(100ms);
+
+    auto empty = subscriber->tick();
+    assert(empty);
+    assert(!empty->has_data());
+    assert(empty->status == dds::TakeStatus::no_data);
+
+    assert(publisher->publish({20}));
+    assert(publisher->publish({21}));
+    assert(eventually([&] {
+        auto result = subscriber->tick();
+        assert(result);
+        return result->has_data() && result->value->value == 21;
+    }));
+
+    allocation_count.store(0, std::memory_order_relaxed);
+    count_allocations.store(true, std::memory_order_relaxed);
+    auto allocation_check = subscriber->tick();
+    count_allocations.store(false, std::memory_order_relaxed);
+    assert(allocation_check);
+    assert(allocation_count.load(std::memory_order_relaxed) == 0);
+
+    test_app::Message input{};
+    int consumer_calls = 0;
+    auto consumer = [&](const test_app::Message& value) noexcept {
+        ++consumer_calls;
+        input = value;
+    };
+    auto consumed_subscriber = domain.make_realtime_subscriber<test_app::Message>("wrapper/rt-consumer", consumer);
+    auto consumed_publisher = domain.make_publisher<test_app::Message>("wrapper/rt-consumer");
+    assert(consumed_subscriber);
+    assert(consumed_publisher);
+    std::this_thread::sleep_for(100ms);
+
+    auto no_input = consumed_subscriber->tick();
+    assert(no_input && !no_input->has_data());
+    assert(consumer_calls == 0);
+
+    assert(consumed_publisher->publish({42}));
+    assert(eventually([&] {
+        auto result = consumed_subscriber->tick();
+        assert(result);
+        return result->has_data();
+    }));
+    assert(consumer_calls == 1);
+    assert(input.value == 42);
+
+    assert(consumed_publisher->publish({43}));
+    allocation_count.store(0, std::memory_order_relaxed);
+    count_allocations.store(true, std::memory_order_relaxed);
+    const bool consumed_without_allocation = eventually([&] {
+        auto result = consumed_subscriber->tick();
+        assert(result);
+        return result->has_data();
+    });
+    count_allocations.store(false, std::memory_order_relaxed);
+    assert(consumed_without_allocation);
+    assert(consumer_calls == 2);
+    assert(input.value == 43);
+    assert(allocation_count.load(std::memory_order_relaxed) == 0);
 }
 
 void test_service(const dds::Domain& domain)
@@ -349,5 +452,6 @@ int main()
     assert(domain);
     test_publish_subscribe(*domain);
     test_dynamic_and_realtime(*domain);
+    test_realtime_subscriber(*domain);
     test_service(*domain);
 }

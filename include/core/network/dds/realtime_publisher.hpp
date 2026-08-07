@@ -4,10 +4,14 @@
 #include "core/network/dds/qos.hpp"
 
 #include <chrono>
+#include <concepts>
+#include <functional>
 #include <memory>
 #include <new>
 #include <string>
 #include <string_view>
+#include <type_traits>
+#include <utility>
 
 namespace core::network::dds
 {
@@ -26,6 +30,16 @@ enum class TickOutcome
     published
 };
 
+template <class Provider, class T>
+concept RealtimeProviderFor = DdsWritable<T> && requires(Provider& provider) {
+    { std::invoke(provider) } noexcept;
+    requires std::same_as<std::remove_cvref_t<decltype(std::invoke(provider))>, T>;
+};
+
+template <DdsWritable T, class Provider>
+    requires RealtimeProviderFor<Provider, T>
+class ProviderRealtimePublisher;
+
 template <DdsWritable T> class RealtimePublisher
 {
   public:
@@ -43,6 +57,48 @@ template <DdsWritable T> class RealtimePublisher
 
     [[nodiscard]] Result<TickOutcome> tick_at(clock::time_point now, const T& value) noexcept
     {
+        auto due = prepare_tick(now);
+        if (!due)
+        {
+            return std::unexpected(due.error());
+        }
+        if (!*due)
+        {
+            return TickOutcome::not_due;
+        }
+        return publish(value);
+    }
+
+    template <class Provider>
+        requires RealtimeProviderFor<Provider, T>
+    [[nodiscard]] Result<TickOutcome> tick(Provider&& provider) noexcept
+    {
+        return tick_at(clock::now(), std::forward<Provider>(provider));
+    }
+
+    template <class Provider>
+        requires RealtimeProviderFor<Provider, T>
+    [[nodiscard]] Result<TickOutcome> tick_at(clock::time_point now, Provider&& provider) noexcept
+    {
+        auto due = prepare_tick(now);
+        if (!due)
+        {
+            return std::unexpected(due.error());
+        }
+        if (!*due)
+        {
+            return TickOutcome::not_due;
+        }
+
+        decltype(auto) value = std::invoke(provider);
+        return publish(value);
+    }
+
+  private:
+    friend class Domain;
+
+    [[nodiscard]] Result<bool> prepare_tick(clock::time_point now) noexcept
+    {
         if (last_tick_ && now < *last_tick_)
         {
             return std::unexpected(Error{ErrorCode::invalid_argument});
@@ -55,7 +111,7 @@ template <DdsWritable T> class RealtimePublisher
         }
         else if (now < *next_deadline_)
         {
-            return TickOutcome::not_due;
+            return false;
         }
         else
         {
@@ -64,6 +120,11 @@ template <DdsWritable T> class RealtimePublisher
             *next_deadline_ += period_ * (periods_missed + 1);
         }
 
+        return true;
+    }
+
+    [[nodiscard]] Result<TickOutcome> publish(const T& value) noexcept
+    {
         sample_.clear();
         if (auto converted = to_dds(value, sample_.get()); !converted)
         {
@@ -80,9 +141,6 @@ template <DdsWritable T> class RealtimePublisher
         }
         return TickOutcome::published;
     }
-
-  private:
-    friend class Domain;
 
     RealtimePublisher(std::shared_ptr<detail::DomainState> state, detail::Entity topic, detail::Entity writer,
                       std::chrono::nanoseconds period) noexcept
@@ -137,6 +195,42 @@ template <DdsWritable T> class RealtimePublisher
     std::chrono::nanoseconds period_{};
     std::optional<clock::time_point> last_tick_{};
     std::optional<clock::time_point> next_deadline_{};
+};
+
+template <DdsWritable T, class Provider>
+    requires RealtimeProviderFor<Provider, T>
+class ProviderRealtimePublisher
+{
+  public:
+    using clock = typename RealtimePublisher<T>::clock;
+    using value_type = T;
+    using provider_type = Provider;
+
+    ProviderRealtimePublisher(const ProviderRealtimePublisher&) = delete;
+    ProviderRealtimePublisher& operator=(const ProviderRealtimePublisher&) = delete;
+    ProviderRealtimePublisher(ProviderRealtimePublisher&&) noexcept = default;
+    ProviderRealtimePublisher& operator=(ProviderRealtimePublisher&&) = delete;
+
+    [[nodiscard]] Result<TickOutcome> tick() noexcept
+    {
+        return publisher_.tick(provider_);
+    }
+
+    [[nodiscard]] Result<TickOutcome> tick_at(clock::time_point now) noexcept
+    {
+        return publisher_.tick_at(now, provider_);
+    }
+
+  private:
+    friend class Domain;
+
+    ProviderRealtimePublisher(RealtimePublisher<T> publisher, Provider provider) noexcept
+        : publisher_(std::move(publisher)), provider_(std::move(provider))
+    {
+    }
+
+    RealtimePublisher<T> publisher_;
+    [[no_unique_address]] Provider provider_;
 };
 
 } // namespace core::network::dds

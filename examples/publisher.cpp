@@ -3,9 +3,10 @@
 
 #include <chrono>
 #include <iostream>
+#include <string_view>
 #include <thread>
 
-int main()
+int main(int argc, char** argv)
 {
     using namespace std::chrono_literals;
     namespace dds = core::network::dds;
@@ -16,7 +17,8 @@ int main()
         return example::report_error("create domain", domain.error());
     }
 
-    auto publisher = domain->make_publisher<example::Telemetry>("examples/telemetry");
+    const std::string_view topic = argc > 1 ? argv[1] : "examples/telemetry";
+    auto publisher = domain->make_publisher<example::Telemetry>(topic);
     if (!publisher)
     {
         return example::report_error("create publisher", publisher.error());

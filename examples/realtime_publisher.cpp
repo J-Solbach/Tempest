@@ -16,7 +16,10 @@ int main()
         return example::report_error("create domain", domain.error());
     }
 
-    auto publisher = domain->make_realtime_publisher<example::Telemetry>("examples/telemetry_rt", {.period = 100ms});
+    example::Telemetry current_state{};
+    auto publisher = domain->make_realtime_publisher<example::Telemetry>(
+        "examples/telemetry_rt", {.period = 100ms},
+        [&]() noexcept -> const example::Telemetry& { return current_state; });
     if (!publisher)
     {
         return example::report_error("create real-time publisher", publisher.error());
@@ -26,12 +29,10 @@ int main()
     auto next_cycle = std::chrono::steady_clock::now();
     for (std::uint32_t cycle = 0; cycle < 200; ++cycle)
     {
-        const example::Telemetry current_state{
-            .sample_index = cycle,
-            .temperature_celsius = 25.0 + static_cast<double>(cycle) * 0.01,
-        };
+        current_state.sample_index = cycle;
+        current_state.temperature_celsius = 25.0 + static_cast<double>(cycle) * 0.01;
 
-        auto result = publisher->tick(current_state);
+        auto result = publisher->tick();
         if (!result)
         {
             return example::report_error("periodic tick", result.error());

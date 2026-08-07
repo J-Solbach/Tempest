@@ -3,7 +3,7 @@
 `core_network_dds` is a header-only C++23 wrapper around the Cyclone DDS C API.
 It keeps application models independent from generated IDL structs and provides
 RAII publishers, subscribers, blocking clients, polled servers, and externally
-clocked periodic publishers.
+clocked realtime endpoints.
 
 ## Type mapping
 
@@ -13,9 +13,10 @@ directional conversions next to the application type:
 ```cpp
 namespace application {
 
-struct Pose {
-  std::int32_t x;
-  std::int32_t y;
+struct Pose
+{
+    std::int32_t x;
+    std::int32_t y;
 };
 
 auto dds_adapter(core::network::dds::type_tag<Pose>)
@@ -46,8 +47,9 @@ publisher.publish({.x = 10, .y = 20});
 
 application::Pose pose{};
 auto sample = subscriber.take(pose);
-if (sample && sample->has_data()) {
-  // Use pose.
+if (sample && sample->has_data())
+{
+    // Use pose.
 }
 ```
 
@@ -61,19 +63,61 @@ thread:
 
 ```cpp
 auto periodic = domain.make_realtime_publisher<application::Pose>(
-    "robot/pose", {.period = std::chrono::milliseconds{10}}).value();
+    "robot/pose",
+    {.period = std::chrono::milliseconds{10}},
+    [&]() noexcept -> const application::Pose& { return current_pose; }).value();
 
-periodic.tick(current_pose);
+periodic.tick();
 ```
 
-`tick(value)` reads `std::chrono::steady_clock` internally. Use
-`tick_at(time_point, value)` only when the caller already owns the cycle
-timestamp or needs deterministic tests. The first tick publishes immediately.
-Missed periods produce one publication, not a catch-up burst. The factory
-rejects pointer-backed generated types and sets reliable maximum blocking time
-to zero. After construction the wrapper does not allocate or lock in `tick`;
-the converter must uphold the same rule. Cyclone DDS internals and
-operating-system scheduling are outside this contract.
+The provider is stored by value and invoked only when a publication is due.
+It must be `noexcept` and return `T`, `T&`, or `const T&`. No `std::function` or
+runtime allocation is used. `tick()` reads `std::chrono::steady_clock`
+internally; use `tick_at(time_point)` when the caller owns the cycle timestamp
+or for deterministic tests. Publishers without a bound provider retain the
+`tick(value)` and `tick_at(time_point, value)` forms.
+
+The first tick publishes immediately. Missed periods produce one publication,
+not a catch-up burst. The factory rejects pointer-backed generated types and
+sets reliable maximum blocking time to zero. After construction the wrapper
+does not allocate or lock in `tick`; the provider and converter must uphold the
+same rule. Cyclone DDS internals and operating-system scheduling are outside
+this contract.
+
+## Realtime subscription
+
+A realtime subscriber keeps only the newest DDS sample. `tick()` can return it
+directly:
+
+```cpp
+auto input = domain.make_realtime_subscriber<application::Pose>("robot/input").value();
+
+auto sample = input.tick();
+if (sample && sample->value)
+{
+    current_input = *sample->value;
+}
+```
+
+Alternatively, bind a `noexcept` consumer to update application-owned state:
+
+```cpp
+auto input = domain.make_realtime_subscriber<application::Pose>(
+    "robot/input",
+    [&](const application::Pose& value) noexcept { current_input = value; }).value();
+
+input.tick();
+```
+
+The consumer runs only for valid data. The tick result still exposes
+`no_data`, `disposed`, and `no_writers` states plus DDS sample metadata. The
+factory enforces keep-last depth 1, zero maximum blocking time, nothrow
+application value construction, and a fixed-size generated DDS type. The
+wrapper itself does not allocate or lock during `tick`; the consumer and ADL
+converter must follow the same rule.
+
+A control loop can therefore tick all realtime subscribers before computing
+the cycle, then tick its realtime publishers after producing the outputs.
 
 ## Services
 
@@ -108,10 +152,11 @@ The same target is available when this project is included with
 
 ## Runnable examples
 
-Five generated-IDL examples are available under [`examples/`](examples/):
+Six generated-IDL examples are available under [`examples/`](examples/):
 
 - ordinary publisher and subscriber;
 - externally clocked periodic publisher;
+- realtime input/output control pipeline;
 - correlated blocking client and polled server.
 
 They are built by default for a top-level build, or explicitly with

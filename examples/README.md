@@ -46,10 +46,31 @@ Then run:
 ./build/examples/dds_realtime_publisher
 ```
 
-The application loop calls `tick(value)` every 10 ms. `RealtimePublisher` reads
-the monotonic clock internally and rate-limits DDS publication to one sample
-every 100 ms without owning a scheduler thread. Advanced loops that already own
-their cycle timestamp can call `tick_at(time_point, value)` instead.
+The publisher owns a `noexcept` provider returning the current application
+state. The application loop calls `tick()` every 10 ms, but the provider is
+invoked only when a publication is due. DDS publication is rate-limited to one
+sample every 100 ms without a scheduler thread or `std::function`. Advanced
+loops that already own their cycle timestamp can call `tick_at(time_point)`.
+
+## Realtime control pipeline
+
+Start listeners for the pipeline output and a publisher for its input:
+
+```sh
+./build/examples/dds_subscriber examples/control_output
+./build/examples/dds_publisher examples/setpoint
+```
+
+Then run the control loop:
+
+```sh
+./build/examples/dds_realtime_pipeline
+```
+
+At the start of each 10 ms cycle, the realtime subscriber invokes its bound
+consumer when a newer setpoint is available. The loop computes its output and
+then ticks the realtime publisher. The input reader keeps only the latest
+sample, while the output publisher emits at most once every 100 ms.
 
 ## Client and server
 

@@ -1,6 +1,6 @@
-# core_network_dds
+# Tempest
 
-`core_network_dds` is a header-only C++23 wrapper around the Cyclone DDS C API.
+`Tempest` is a header-only C++23 wrapper around the Cyclone DDS C API.
 It keeps application models independent from generated IDL structs and provides
 RAII publishers, subscribers, blocking clients, polled servers, and externally
 clocked realtime endpoints.
@@ -19,13 +19,13 @@ struct Pose
     std::int32_t y;
 };
 
-auto dds_adapter(core::network::dds::type_tag<Pose>)
-    -> core::network::dds::static_type_adapter<PoseMsg, &PoseMsg_desc>;
+auto dds_adapter(tempest::type_tag<Pose>)
+    -> tempest::static_type_adapter<PoseMsg, &PoseMsg_desc>;
 
-core::network::dds::Result<void> to_dds(
+tempest::Result<void> to_dds(
     const Pose& source, PoseMsg& destination) noexcept;
 
-core::network::dds::Result<void> from_dds(
+tempest::Result<void> from_dds(
     const PoseMsg& source, Pose& destination) noexcept;
 
 }  // namespace application
@@ -37,7 +37,7 @@ definition. Conversion functions return a fixed-size error and may not throw.
 ## Endpoints
 
 ```cpp
-namespace dds = core::network::dds;
+namespace dds = tempest;
 
 auto domain = dds::Domain::create().value();
 auto publisher = domain.make_publisher<application::Pose>("robot/pose").value();
@@ -143,8 +143,8 @@ multiple clients for concurrent calls.
 ## CMake
 
 ```cmake
-find_package(core_network_dds REQUIRED)
-target_link_libraries(my_target PRIVATE core::network::dds)
+find_package(Tempest REQUIRED)
+target_link_libraries(my_target PRIVATE Tempest)
 ```
 
 The same target is available when this project is included with
@@ -160,6 +160,6 @@ Six generated-IDL examples are available under [`examples/`](examples/):
 - correlated blocking client and polled server.
 
 They are built by default for a top-level build, or explicitly with
-`-DCORE_NETWORK_DDS_BUILD_EXAMPLES=ON`. See
+`-DTempest_BUILD_EXAMPLES=ON`. See
 [`examples/README.md`](examples/README.md) for build and two-terminal run
 commands.

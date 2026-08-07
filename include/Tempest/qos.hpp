@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/network/dds/error.hpp"
+#include "Tempest/error.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -8,7 +8,7 @@
 #include <optional>
 #include <utility>
 
-namespace core::network::dds
+namespace tempest
 {
 
 enum class Reliability
@@ -124,4 +124,4 @@ class Qos
 }
 
 } // namespace detail
-} // namespace core::network::dds
+} // namespace tempest

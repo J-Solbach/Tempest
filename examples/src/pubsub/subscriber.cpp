@@ -9,7 +9,7 @@
 int main(int argc, char** argv)
 {
     using namespace std::chrono_literals;
-    namespace dds = core::network::dds;
+    namespace dds = tempest;
 
     const std::string_view topic = argc > 1 ? argv[1] : "examples/telemetry";
     auto domain = dds::Domain::create();

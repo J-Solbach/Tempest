@@ -1,12 +1,12 @@
 #pragma once
 
-#include "core/network/dds/error.hpp"
-#include "core/network/dds/type_adapter.hpp"
+#include "Tempest/error.hpp"
+#include "Tempest/type_adapter.hpp"
 
 #include <cstring>
 #include <memory>
 
-namespace core::network::dds::detail
+namespace tempest::detail
 {
 
 class Entity
@@ -138,4 +138,4 @@ template <MappedType T> class WireSample
     return Entity{topic};
 }
 
-} // namespace core::network::dds::detail
+} // namespace tempest::detail

@@ -1,25 +1,25 @@
 idlc_generate(
-    TARGET core_network_dds_example_types
+    TARGET Tempest_example_types
     FILES idl/example_types.idl
     WARNINGS no-implicit-extensibility
 )
 
-add_library(core_network_dds_example_support INTERFACE)
+add_library(Tempest_example_support INTERFACE)
 target_include_directories(
-    core_network_dds_example_support
+    Tempest_example_support
     INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 target_link_libraries(
-    core_network_dds_example_support
+    Tempest_example_support
     INTERFACE
-        core::network::dds
-        core_network_dds_example_types
+        Tempest
+        Tempest_example_types
 )
 
 function(add_dds_example target source)
     add_executable(${target} ${source})
-    target_link_libraries(${target} PRIVATE core_network_dds_example_support)
+    target_link_libraries(${target} PRIVATE Tempest_example_support)
     target_compile_features(${target} PRIVATE cxx_std_23)
 endfunction()
 

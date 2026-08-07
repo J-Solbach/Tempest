@@ -1,4 +1,4 @@
-#include "core/network/dds/dds.hpp"
+#include "Tempest/dds.hpp"
 #include "test_types.h"
 
 #include <atomic>
@@ -43,12 +43,12 @@ void operator delete(void* pointer, std::size_t) noexcept
 namespace test_app
 {
 
-using core::network::dds::CorrelationId;
-using core::network::dds::Error;
-using core::network::dds::ErrorCode;
-using core::network::dds::Result;
-using core::network::dds::static_type_adapter;
-using core::network::dds::type_tag;
+using tempest::CorrelationId;
+using tempest::Error;
+using tempest::ErrorCode;
+using tempest::Result;
+using tempest::static_type_adapter;
+using tempest::type_tag;
 
 struct Message
 {
@@ -151,53 +151,49 @@ Result<void> from_dds(const wrapper_test_Response& source, Response& destination
 
 } // namespace test_app
 
-core::network::dds::Result<void> set_correlation_id(wrapper_test_Request& wire,
-                                                    const core::network::dds::CorrelationId& id) noexcept
+tempest::Result<void> set_correlation_id(wrapper_test_Request& wire, const tempest::CorrelationId& id) noexcept
 {
     std::memcpy(wire.client, id.client.data(), id.client.size());
     wire.request_sequence = id.sequence;
     return {};
 }
 
-core::network::dds::Result<core::network::dds::CorrelationId> get_correlation_id(
-    const wrapper_test_Request& wire) noexcept
+tempest::Result<tempest::CorrelationId> get_correlation_id(const wrapper_test_Request& wire) noexcept
 {
-    core::network::dds::CorrelationId id{};
+    tempest::CorrelationId id{};
     std::memcpy(id.client.data(), wire.client, id.client.size());
     id.sequence = wire.request_sequence;
     return id;
 }
 
-core::network::dds::Result<void> set_correlation_id(wrapper_test_Response& wire,
-                                                    const core::network::dds::CorrelationId& id) noexcept
+tempest::Result<void> set_correlation_id(wrapper_test_Response& wire, const tempest::CorrelationId& id) noexcept
 {
     std::memcpy(wire.client, id.client.data(), id.client.size());
     wire.request_sequence = id.sequence;
     return {};
 }
 
-core::network::dds::Result<core::network::dds::CorrelationId> get_correlation_id(
-    const wrapper_test_Response& wire) noexcept
+tempest::Result<tempest::CorrelationId> get_correlation_id(const wrapper_test_Response& wire) noexcept
 {
-    core::network::dds::CorrelationId id{};
+    tempest::CorrelationId id{};
     std::memcpy(id.client.data(), wire.client, id.client.size());
     id.sequence = wire.request_sequence;
     return id;
 }
 
-static_assert(core::network::dds::DdsWritable<test_app::Message>);
-static_assert(core::network::dds::DdsReadable<test_app::Message>);
-static_assert(core::network::dds::RealtimeReadable<test_app::Message>);
-static_assert(core::network::dds::DdsWritable<test_app::DynamicMessage>);
-static_assert(core::network::dds::DdsService<test_app::Service>);
-static_assert(std::same_as<core::network::dds::service_request_t<test_app::Service>, test_app::Request>);
-static_assert(std::same_as<core::network::dds::service_response_t<test_app::Service>, test_app::Response>);
+static_assert(tempest::DdsWritable<test_app::Message>);
+static_assert(tempest::DdsReadable<test_app::Message>);
+static_assert(tempest::RealtimeReadable<test_app::Message>);
+static_assert(tempest::DdsWritable<test_app::DynamicMessage>);
+static_assert(tempest::DdsService<test_app::Service>);
+static_assert(std::same_as<tempest::service_request_t<test_app::Service>, test_app::Request>);
+static_assert(std::same_as<tempest::service_response_t<test_app::Service>, test_app::Response>);
 
 namespace
 {
 
 using namespace std::chrono_literals;
-namespace dds = core::network::dds;
+namespace dds = tempest;
 
 template <class Predicate> bool eventually(Predicate&& predicate, std::chrono::milliseconds timeout = 3s)
 {
@@ -448,7 +444,7 @@ void test_service(const dds::Domain& domain)
 
 int main()
 {
-    auto domain = core::network::dds::Domain::create();
+    auto domain = tempest::Domain::create();
     assert(domain);
     test_publish_subscribe(*domain);
     test_dynamic_and_realtime(*domain);

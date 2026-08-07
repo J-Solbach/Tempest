@@ -1,11 +1,11 @@
 #pragma once
 
-#include "core/network/dds/error.hpp"
+#include "Tempest/error.hpp"
 
 #include <concepts>
 #include <type_traits>
 
-namespace core::network::dds
+namespace tempest
 {
 
 template <class T> struct type_tag
@@ -55,4 +55,4 @@ concept DdsWritable = detail::DdsWritable<T>;
 template <class T>
 concept DdsReadable = detail::DdsReadable<T>;
 
-} // namespace core::network::dds
+} // namespace tempest

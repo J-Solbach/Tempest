@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/network/dds/detail/entity.hpp"
-#include "core/network/dds/qos.hpp"
+#include "Tempest/detail/entity.hpp"
+#include "Tempest/qos.hpp"
 
 #include <array>
 #include <chrono>
@@ -16,7 +16,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace core::network::dds
+namespace tempest
 {
 
 class Domain;
@@ -418,4 +418,4 @@ class Server
     detail::WireSample<response_type> response_sample_;
 };
 
-} // namespace core::network::dds
+} // namespace tempest

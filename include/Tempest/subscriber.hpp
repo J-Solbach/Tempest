@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/network/dds/detail/entity.hpp"
-#include "core/network/dds/qos.hpp"
+#include "Tempest/detail/entity.hpp"
+#include "Tempest/qos.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace core::network::dds
+namespace tempest
 {
 
 class Domain;
@@ -129,4 +129,4 @@ template <DdsReadable T> class Subscriber
     detail::WireSample<T> sample_;
 };
 
-} // namespace core::network::dds
+} // namespace tempest

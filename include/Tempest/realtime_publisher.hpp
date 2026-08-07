@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/network/dds/detail/entity.hpp"
-#include "core/network/dds/qos.hpp"
+#include "Tempest/detail/entity.hpp"
+#include "Tempest/qos.hpp"
 
 #include <chrono>
 #include <concepts>
@@ -13,7 +13,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace core::network::dds
+namespace tempest
 {
 
 class Domain;
@@ -233,4 +233,4 @@ class ProviderRealtimePublisher
     [[no_unique_address]] Provider provider_;
 };
 
-} // namespace core::network::dds
+} // namespace tempest

@@ -9,7 +9,7 @@
 int main(int argc, char** argv)
 {
     using namespace std::chrono_literals;
-    namespace dds = core::network::dds;
+    namespace dds = tempest;
 
     auto domain = dds::Domain::create();
     if (!domain)

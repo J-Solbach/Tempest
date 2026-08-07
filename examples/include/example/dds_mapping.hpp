@@ -2,7 +2,7 @@
 
 #include "example/types.hpp"
 
-#include "core/network/dds/dds.hpp"
+#include "Tempest/dds.hpp"
 #include "example_types.h"
 
 #include <cstring>
@@ -10,7 +10,7 @@
 namespace example
 {
 
-namespace dds = core::network::dds;
+namespace dds = tempest;
 
 auto dds_adapter(dds::type_tag<Telemetry>)
     -> dds::static_type_adapter<dds_examples_Telemetry, &dds_examples_Telemetry_desc>;
@@ -63,35 +63,33 @@ inline dds::Result<void> from_dds(const dds_examples_AddResponse& source, AddRes
 
 } // namespace example
 
-inline core::network::dds::Result<void> set_correlation_id(dds_examples_AddRequest& wire,
-                                                           const core::network::dds::CorrelationId& id) noexcept
+inline tempest::Result<void> set_correlation_id(dds_examples_AddRequest& wire,
+                                                const tempest::CorrelationId& id) noexcept
 {
     std::memcpy(wire.client_id, id.client.data(), id.client.size());
     wire.request_id = id.sequence;
     return {};
 }
 
-inline core::network::dds::Result<core::network::dds::CorrelationId> get_correlation_id(
-    const dds_examples_AddRequest& wire) noexcept
+inline tempest::Result<tempest::CorrelationId> get_correlation_id(const dds_examples_AddRequest& wire) noexcept
 {
-    core::network::dds::CorrelationId id{};
+    tempest::CorrelationId id{};
     std::memcpy(id.client.data(), wire.client_id, id.client.size());
     id.sequence = wire.request_id;
     return id;
 }
 
-inline core::network::dds::Result<void> set_correlation_id(dds_examples_AddResponse& wire,
-                                                           const core::network::dds::CorrelationId& id) noexcept
+inline tempest::Result<void> set_correlation_id(dds_examples_AddResponse& wire,
+                                                const tempest::CorrelationId& id) noexcept
 {
     std::memcpy(wire.client_id, id.client.data(), id.client.size());
     wire.request_id = id.sequence;
     return {};
 }
 
-inline core::network::dds::Result<core::network::dds::CorrelationId> get_correlation_id(
-    const dds_examples_AddResponse& wire) noexcept
+inline tempest::Result<tempest::CorrelationId> get_correlation_id(const dds_examples_AddResponse& wire) noexcept
 {
-    core::network::dds::CorrelationId id{};
+    tempest::CorrelationId id{};
     std::memcpy(id.client.data(), wire.client_id, id.client.size());
     id.sequence = wire.request_id;
     return id;

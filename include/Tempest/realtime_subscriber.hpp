@@ -1,8 +1,8 @@
 #pragma once
 
-#include "core/network/dds/detail/entity.hpp"
-#include "core/network/dds/qos.hpp"
-#include "core/network/dds/subscriber.hpp"
+#include "Tempest/detail/entity.hpp"
+#include "Tempest/qos.hpp"
+#include "Tempest/subscriber.hpp"
 
 #include <chrono>
 #include <concepts>
@@ -15,7 +15,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace core::network::dds
+namespace tempest
 {
 
 class Domain;
@@ -216,4 +216,4 @@ class ConsumerRealtimeSubscriber
     [[no_unique_address]] Consumer consumer_;
 };
 
-} // namespace core::network::dds
+} // namespace tempest

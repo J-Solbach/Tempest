@@ -5,7 +5,7 @@
 #include <expected>
 #include <string_view>
 
-namespace core::network::dds
+namespace tempest
 {
 
 enum class ErrorCode
@@ -74,4 +74,4 @@ namespace detail
 }
 
 } // namespace detail
-} // namespace core::network::dds
+} // namespace tempest

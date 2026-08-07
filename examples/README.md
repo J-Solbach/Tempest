@@ -24,7 +24,7 @@ the executable entry points for one wrapper feature.
 
 ```sh
 cmake -S . -B build \
-  -DCORE_NETWORK_DDS_BUILD_EXAMPLES=ON
+  -DTempest_BUILD_EXAMPLES=ON
 cmake --build build
 ```
 

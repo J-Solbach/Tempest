@@ -1,10 +1,10 @@
 #pragma once
 
-#include "core/network/dds/publisher.hpp"
-#include "core/network/dds/realtime_publisher.hpp"
-#include "core/network/dds/realtime_subscriber.hpp"
-#include "core/network/dds/service.hpp"
-#include "core/network/dds/subscriber.hpp"
+#include "Tempest/publisher.hpp"
+#include "Tempest/realtime_publisher.hpp"
+#include "Tempest/realtime_subscriber.hpp"
+#include "Tempest/service.hpp"
+#include "Tempest/subscriber.hpp"
 
 #include <memory>
 #include <new>
@@ -12,7 +12,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace core::network::dds
+namespace tempest
 {
 
 class Domain
@@ -132,4 +132,4 @@ class Domain
     std::shared_ptr<detail::DomainState> state_;
 };
 
-} // namespace core::network::dds
+} // namespace tempest

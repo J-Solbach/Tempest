@@ -1,5 +1,5 @@
-#include "example_support.hpp"
-#include "example_types.hpp"
+#include "example/dds_mapping.hpp"
+#include "example/support.hpp"
 
 #include <chrono>
 #include <iostream>

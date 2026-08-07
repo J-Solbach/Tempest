@@ -1,8 +1,24 @@
 # Examples
 
-These examples use application-owned C++ types from `example_types.hpp`. ADL
-adapters transparently map them to the C structs generated from
-`example_types.idl`.
+The examples are organized by responsibility:
+
+```text
+examples/
+|-- idl/example_types.idl
+|-- include/example/
+|   |-- types.hpp
+|   |-- dds_mapping.hpp
+|   `-- support.hpp
+`-- src/
+    |-- pubsub/
+    |-- realtime/
+    `-- service/
+```
+
+`types.hpp` contains application-owned C++ types and has no DDS dependency.
+`dds_mapping.hpp` provides the ADL adapters and conversions to the C structs
+generated from `idl/example_types.idl`. Each directory under `src/` contains
+the executable entry points for one wrapper feature.
 
 ## Build
 

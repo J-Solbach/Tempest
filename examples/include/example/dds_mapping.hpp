@@ -1,38 +1,16 @@
 #pragma once
 
+#include "example/types.hpp"
+
 #include "core/network/dds/dds.hpp"
 #include "example_types.h"
 
-#include <cstdint>
 #include <cstring>
 
 namespace example
 {
 
 namespace dds = core::network::dds;
-
-struct Telemetry
-{
-    std::uint32_t sample_index{};
-    double temperature_celsius{};
-};
-
-struct AddRequest
-{
-    std::int32_t lhs{};
-    std::int32_t rhs{};
-};
-
-struct AddResponse
-{
-    std::int32_t sum{};
-};
-
-struct AddService
-{
-    AddRequest request;
-    AddResponse response;
-};
 
 auto dds_adapter(dds::type_tag<Telemetry>)
     -> dds::static_type_adapter<dds_examples_Telemetry, &dds_examples_Telemetry_desc>;
